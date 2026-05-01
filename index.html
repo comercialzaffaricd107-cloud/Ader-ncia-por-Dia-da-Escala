@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CD 107 — Aderência por Dia da Escala</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=DM+Sans:wght@300;400;500;600;700&display=swap');
+:root{
+  --bg:#07090e;--s1:#0d1017;--s2:#111520;--b:#1c2235;
+  --t:#dde4f5;--m:#5a6585;--dim:#3a4460;
+  --acc:#3b82f6;--grn:#22c55e;--red:#ef4444;--org:#f97316;--pur:#a855f7;--yel:#f59e0b;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--t);font-family:'DM Sans',sans-serif;font-size:13px;min-height:100vh;}
+.mono{font-family:'JetBrains Mono',monospace;}
+
+.hdr{background:var(--s1);border-bottom:1px solid var(--b);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;}
+.hdr-l{display:flex;align-items:center;gap:12px;}
+.badge{background:var(--acc);color:#fff;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;padding:3px 9px;border-radius:4px;letter-spacing:1.5px;}
+.hdr h1{font-size:15px;font-weight:600;}
+.hdr-sub{font-size:11px;color:var(--m);margin-top:2px;}
+.hdr-r{display:flex;align-items:center;gap:12px;}
+.hdr-meta{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--m);text-align:right;line-height:1.8;}
+
+/* UPLOAD */
+.upload-screen{padding:40px 24px;}
+.drop-zone{border:2px dashed var(--b);border-radius:12px;padding:56px 24px;text-align:center;cursor:pointer;transition:all .2s;background:var(--s1);max-width:580px;margin:0 auto;}
+.drop-zone:hover,.drop-zone.drag{border-color:var(--acc);background:rgba(59,130,246,.06);}
+.upload-icon{font-size:44px;margin-bottom:14px;}
+.drop-zone h2{font-size:17px;font-weight:600;margin-bottom:8px;}
+.drop-zone p{font-size:12px;color:var(--m);line-height:1.7;}
+.drop-zone .hint{margin-top:8px;font-size:11px;color:var(--dim);font-family:'JetBrains Mono',monospace;}
+.up-btn{display:inline-flex;align-items:center;gap:8px;margin-top:22px;padding:11px 28px;background:var(--acc);color:#fff;border:none;border-radius:7px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .2s;}
+.up-btn:hover{opacity:.85;}
+.up-btn-sm{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:var(--s2);color:var(--m);border:1px solid var(--b);border-radius:6px;font-family:'DM Sans',sans-serif;font-size:11px;cursor:pointer;transition:all .15s;}
+.up-btn-sm:hover{border-color:var(--acc);color:var(--acc);}
+
+.err-box{display:none;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:8px;padding:14px 18px;color:#f87171;font-size:12px;margin:16px auto;max-width:580px;}
+.err-box.show{display:block;}
+
+.loading{display:none;text-align:center;padding:60px;}
+.spinner{display:inline-block;width:36px;height:36px;border:3px solid var(--b);border-top-color:var(--acc);border-radius:50%;animation:spin .7s linear infinite;margin-bottom:14px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.loading p{color:var(--m);font-size:13px;}
+
+/* DASHBOARD */
+#dashboard{display:none;}
+.main{padding:14px 24px;}
+
+/* FILTER BAR */
+.filter-bar{background:var(--s1);border:1px solid var(--b);border-radius:8px;padding:11px 15px;margin-bottom:11px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.fg{display:flex;align-items:center;gap:7px;}
+.fsep{width:1px;height:24px;background:var(--b);flex-shrink:0;}
+.flbl{font-size:10px;text-transform:uppercase;letter-spacing:1px;color:var(--m);white-space:nowrap;}
+.di{background:var(--bg);border:1px solid var(--b);color:var(--t);padding:5px 9px;border-radius:5px;font-family:'JetBrains Mono',monospace;font-size:11px;cursor:pointer;}
+.di:focus{outline:none;border-color:var(--acc);}
+.di::-webkit-calendar-picker-indicator{filter:invert(.4);}
+.qb{padding:4px 9px;border-radius:5px;border:1px solid var(--b);background:transparent;color:var(--m);font-size:11px;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.qb:hover{border-color:var(--acc);color:var(--acc);}
+.qb.act{background:rgba(59,130,246,.15);border-color:var(--acc);color:#93c5fd;}
+.db{padding:6px 13px;border-radius:6px;border:1px solid var(--b);background:var(--s1);color:var(--m);font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;cursor:pointer;transition:all .2s;display:flex;flex-direction:column;align-items:center;gap:1px;min-width:54px;}
+.db:hover{border-color:var(--acc);color:var(--acc);}
+.db.act{background:var(--acc);border-color:var(--acc);color:#fff;}
+.db .dc{font-size:9px;font-weight:400;opacity:.8;}
+.db-all{padding:6px 11px;border-radius:6px;border:1px solid var(--b);background:var(--s1);color:var(--m);font-family:'DM Sans',sans-serif;font-size:11px;cursor:pointer;transition:all .2s;}
+.db-all:hover,.db-all.act{background:var(--s2);border-color:var(--dim);color:var(--t);}
+
+/* ACTIVE FILTERS */
+.af{display:none;align-items:center;gap:6px;padding:6px 12px;background:rgba(59,130,246,.07);border:1px solid rgba(59,130,246,.18);border-radius:6px;font-size:11px;color:#93c5fd;margin-bottom:10px;flex-wrap:wrap;}
+.af.show{display:flex;}
+.af button{background:none;border:none;color:#93c5fd;cursor:pointer;font-size:11px;text-decoration:underline;padding:0;}
+
+/* ALERT */
+.alert-box{background:linear-gradient(135deg,rgba(239,68,68,.13),rgba(239,68,68,.04));border:1px solid rgba(239,68,68,.4);border-radius:8px;padding:13px 17px;margin-bottom:11px;display:none;}
+.alert-box.show{display:block;}
+.at-title{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;color:#f87171;margin-bottom:10px;}
+.at-lojas{display:flex;flex-wrap:wrap;gap:8px;}
+.alc{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);border-radius:6px;padding:7px 12px;cursor:pointer;transition:background .15s;}
+.alc:hover{background:rgba(239,68,68,.22);}
+.alc-id{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:#fca5a5;}
+.alc-nome{font-size:11px;color:#f87171;}
+.alc-det{font-size:10px;color:var(--m);}
+
+/* KPIs */
+.kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:11px;}
+.kpi{background:var(--s1);border:1px solid var(--b);border-radius:7px;padding:12px 14px;cursor:pointer;transition:border-color .2s,transform .1s;position:relative;overflow:hidden;}
+.kpi:hover{transform:translateY(-1px);}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:3px 3px 0 0;}
+.kpi.k-all::before{background:var(--acc);}
+.kpi.k-nr::before{background:var(--pur);}
+.kpi.k-at::before{background:var(--red);}
+.kpi.k-ok::before{background:var(--grn);}
+.kpi.k-all.act{border-color:var(--acc);}
+.kpi.k-nr.act{border-color:var(--pur);}
+.kpi.k-at.act{border-color:var(--red);}
+.kpi.k-ok.act{border-color:var(--grn);}
+.kpi-lbl{font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--m);margin-bottom:5px;}
+.kpi-val{font-family:'JetBrains Mono',monospace;font-size:24px;font-weight:700;line-height:1;}
+.kpi.k-all .kpi-val{color:var(--acc);}
+.kpi.k-nr .kpi-val{color:var(--pur);}
+.kpi.k-at .kpi-val{color:var(--red);}
+.kpi.k-ok .kpi-val{color:var(--grn);}
+.kpi-sub{font-size:10px;color:var(--m);margin-top:4px;}
+.kpi-bar{height:3px;background:var(--b);border-radius:2px;margin-top:8px;overflow:hidden;}
+.kpi-bar-fill{height:100%;border-radius:2px;transition:width .4s;}
+
+/* TABLE */
+.tbl-panel{background:var(--s1);border:1px solid var(--b);border-radius:7px;overflow:hidden;display:flex;flex-direction:column;}
+.toolbar{display:flex;align-items:center;gap:8px;padding:9px 13px;background:var(--s2);border-bottom:1px solid var(--b);flex-wrap:wrap;}
+.srch{flex:1;min-width:160px;background:var(--bg);border:1px solid var(--b);color:var(--t);padding:6px 11px;border-radius:5px;font-family:'DM Sans',sans-serif;font-size:12px;}
+.srch:focus{outline:none;border-color:var(--acc);}
+.fb{padding:4px 10px;border-radius:5px;border:1px solid var(--b);background:transparent;color:var(--m);font-size:11px;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .15s;white-space:nowrap;}
+.fb:hover{border-color:var(--acc);color:var(--acc);}
+.fb.fall.act{background:var(--acc);border-color:var(--acc);color:#fff;}
+.fb.fnr.act{background:var(--pur);border-color:var(--pur);color:#fff;}
+.fb.fat.act{background:var(--red);border-color:var(--red);color:#fff;}
+.fb.fok.act{background:var(--grn);border-color:var(--grn);color:#000;}
+.cnt{font-family:'JetBrains Mono',monospace;background:var(--b);color:var(--m);padding:1px 8px;border-radius:10px;font-size:11px;margin-left:auto;}
+
+.tbl-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;}
+thead th{padding:8px 11px;text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:1px;color:var(--m);background:var(--s2);border-bottom:1px solid var(--b);white-space:nowrap;cursor:pointer;user-select:none;}
+thead th:hover{color:var(--t);}
+tbody tr{border-bottom:1px solid rgba(28,34,53,.6);transition:background .1s;}
+tbody tr:hover{background:var(--s2);}
+tbody tr.r-crit{background:rgba(239,68,68,.05);}
+tbody tr.r-pend{background:rgba(168,85,247,.04);}
+tbody tr.r-alert{background:rgba(239,68,68,.09);border-left:2px solid var(--red);}
+tbody td{padding:8px 11px;font-size:12px;white-space:nowrap;}
+.tr{text-align:right;} .tm{color:var(--m);}
+
+.bdg{display:inline-flex;align-items:center;padding:2px 7px;border-radius:3px;font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:700;letter-spacing:.5px;}
+.bdg-at{background:rgba(239,68,68,.15);color:#f87171;border:1px solid rgba(239,68,68,.3);}
+.bdg-ok{background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.3);}
+.bdg-nr{background:rgba(168,85,247,.15);color:#c084fc;border:1px solid rgba(168,85,247,.3);}
+.bdg-esc{background:rgba(239,68,68,.25);color:#fca5a5;border:1px solid rgba(239,68,68,.5);animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,0);}50%{box-shadow:0 0 0 3px rgba(239,68,68,.2);}}
+
+.dc-chip{display:inline-flex;align-items:center;padding:1px 5px;border-radius:3px;font-family:'JetBrains Mono',monospace;font-size:8px;font-weight:600;background:var(--b);color:var(--m);margin-right:2px;}
+.dc-chip.ativo{background:rgba(59,130,246,.2);color:#93c5fd;border:1px solid rgba(59,130,246,.3);}
+
+.hbar{display:flex;align-items:center;gap:5px;}
+.hfill{height:5px;border-radius:2px;min-width:2px;}
+
+.pag{display:flex;align-items:center;gap:6px;padding:9px 13px;border-top:1px solid var(--b);background:var(--s2);justify-content:space-between;}
+.pi{font-size:11px;color:var(--m);}
+.pbtns{display:flex;gap:3px;}
+.pb{padding:3px 8px;border:1px solid var(--b);background:transparent;color:var(--m);border-radius:4px;cursor:pointer;font-size:11px;font-family:'DM Sans',sans-serif;}
+.pb:hover,.pb.act{border-color:var(--acc);color:var(--acc);}
+.pb:disabled{opacity:.3;cursor:not-allowed;}
+
+.wa-btn{display:inline-flex;align-items:center;gap:8px;padding:9px 20px;background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;border:none;border-radius:7px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:opacity .2s;box-shadow:0 2px 12px rgba(37,211,102,.25);}
+.wa-btn:hover{opacity:.88;}
+.mo-btn{padding:4px 11px;border-radius:5px;border:1px solid var(--b);background:transparent;color:var(--m);font-size:11px;font-family:'DM Sans',sans-serif;cursor:pointer;transition:all .15s;}
+.mo-btn:hover{border-color:var(--acc);color:var(--acc);}
+.mo-btn.act{background:var(--acc);border-color:var(--acc);color:#fff;}
+
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:var(--bg);}
+::-webkit-scrollbar-thumb{background:var(--b);border-radius:3px;}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-l">
+    <div class="badge">CD 107</div>
+    <div>
+      <h1>Aderência por Dia da Escala</h1>
+      <div class="hdr-sub">Roteirização &amp; Pendências — Mercearia · Bazar · Bebidas · Perfumaria · Confinados · Bomboniere</div>
+    </div>
+  </div>
+  <div class="hdr-r">
+    <div id="file-info" style="display:none;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--m);text-align:right;line-height:1.8;">
+      <div id="file-name"></div><div id="file-date"></div>
+    </div>
+    <button class="up-btn-sm" id="btn-trocar" style="display:none;" onclick="trocarArquivo()">📂 Trocar arquivo</button>
+  </div>
+</div>
+
+<!-- UPLOAD SCREEN -->
+<div class="upload-screen" id="upload-screen">
+  <div class="drop-zone" id="drop-zone">
+    <div class="upload-icon">📊</div>
+    <h2>Carregar relatório diário</h2>
+    <p>Arraste o arquivo Excel exportado do sistema<br>ou clique para selecionar</p>
+    <p class="hint">Arquivo .xlsx · Colunas esperadas: Nroempdestino · Nrocarga · Status Carga · Dtainclusaopedido · Dtahorgeracaocarga · Valor</p>
+    <button class="up-btn" onclick="document.getElementById('fin').click()">📂 Selecionar arquivo</button>
+    <input type="file" id="fin" accept=".xlsx,.xls" style="display:none" onchange="handleFile(this.files[0])">
+  </div>
+  <div class="err-box" id="err-box"></div>
+</div>
+
+<!-- LOADING -->
+<div class="loading" id="loading">
+  <div class="spinner"></div>
+  <p>Processando arquivo…</p>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard">
+<div class="main">
+
+  <div class="filter-bar">
+    <div class="fg">
+      <span class="flbl">Período</span>
+      <input type="date" class="di" id="dt-ini" onchange="applyPeriod()">
+      <span style="color:var(--m);font-size:11px">até</span>
+      <input type="date" class="di" id="dt-fim" onchange="applyPeriod()">
+    </div>
+    <div class="fsep"></div>
+    <div class="fg" style="gap:5px;">
+      <span class="flbl">Rápido</span>
+      <button class="qb" id="q-hoje"  onclick="setQ('hoje')">Hoje</button>
+      <button class="qb" id="q-ontem" onclick="setQ('ontem')">Ontem</button>
+      <button class="qb" id="q-7d"    onclick="setQ('7d')">7 dias</button>
+      <button class="qb" id="q-30d"   onclick="setQ('30d')">30 dias</button>
+      <button class="qb" id="q-all"   onclick="setQ('all')">Tudo</button>
+    </div>
+    <div class="fsep"></div>
+    <div class="fg" style="gap:5px;flex-wrap:wrap;">
+      <span class="flbl">Escala</span>
+      <button class="db-all act" id="btn-dia-TODOS" onclick="setDia('TODOS')">Todos</button>
+      <button class="db" id="btn-dia-DOM" onclick="setDia('DOM')">DOM<span class="dc" id="dc-DOM">—</span></button>
+      <button class="db" id="btn-dia-SEG" onclick="setDia('SEG')">SEG<span class="dc" id="dc-SEG">—</span></button>
+      <button class="db" id="btn-dia-TER" onclick="setDia('TER')">TER<span class="dc" id="dc-TER">—</span></button>
+      <button class="db" id="btn-dia-QUA" onclick="setDia('QUA')">QUA<span class="dc" id="dc-QUA">—</span></button>
+      <button class="db" id="btn-dia-QUI" onclick="setDia('QUI')">QUI<span class="dc" id="dc-QUI">—</span></button>
+    </div>
+  </div>
+
+  <div class="af" id="af"><span id="af-txt"></span><button onclick="clearFilters()">✕ Limpar filtros</button></div>
+
+  <div class="alert-box" id="alert-box">
+    <div class="at-title"><span>🚨</span><span id="at-txt"></span></div>
+    <div class="at-lojas" id="at-lojas"></div>
+  </div>
+
+  <div class="kpi-strip">
+    <div class="kpi k-all" onclick="setF('TODOS')">
+      <div class="kpi-lbl">Total filtrado</div>
+      <div class="kpi-val" id="kv-t">—</div>
+      <div class="kpi-sub" id="kv-tv">—</div>
+      <div class="kpi-bar"><div class="kpi-bar-fill" style="width:100%;background:var(--acc)"></div></div>
+    </div>
+    <div class="kpi k-nr" onclick="setF('NÃO ROTERIZADO')">
+      <div class="kpi-lbl">🟣 Não Roterizado</div>
+      <div class="kpi-val" id="kv-nr">—</div>
+      <div class="kpi-sub" id="kv-nrs">—</div>
+      <div class="kpi-bar"><div class="kpi-bar-fill" id="kb-nr" style="background:var(--pur)"></div></div>
+    </div>
+    <div class="kpi k-at" onclick="setF('ATRASADA')">
+      <div class="kpi-lbl">🔴 Carga Parada &gt;24h</div>
+      <div class="kpi-val" id="kv-at">—</div>
+      <div class="kpi-sub" id="kv-ats">—</div>
+      <div class="kpi-bar"><div class="kpi-bar-fill" id="kb-at" style="background:var(--red)"></div></div>
+    </div>
+    <div class="kpi k-ok" onclick="setF('ROTEIRIZADO OK')">
+      <div class="kpi-lbl">🟢 Roteirizado OK &lt;24h</div>
+      <div class="kpi-val" id="kv-ok">—</div>
+      <div class="kpi-sub" id="kv-oks">—</div>
+      <div class="kpi-bar"><div class="kpi-bar-fill" id="kb-ok" style="background:var(--grn)"></div></div>
+    </div>
+  </div>
+
+  <!-- RESUMO WHATSAPP BUTTON -->
+  <div style="display:flex;justify-content:flex-end;margin-bottom:10px;">
+    <button class="wa-btn" onclick="abrirResumo()">
+      <span>💬</span> Gerar Resumo WhatsApp
+    </button>
+  </div>
+
+  <!-- MODAL RESUMO IMAGEM -->
+  <div id="modal-overlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:1000;align-items:center;justify-content:center;">
+    <div id="modal" style="background:#0d1017;border:1px solid #1c2235;border-radius:14px;width:min(700px,96vw);max-height:93vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.6);">
+      <!-- HEADER -->
+      <div style="padding:15px 20px;border-bottom:1px solid #1c2235;display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+        <div>
+          <div style="font-weight:700;font-size:14px;">🖼️ Resumo — Imagem para WhatsApp</div>
+          <div style="font-size:11px;color:#5a6585;margin-top:2px;">Clique em Baixar e envie a imagem no grupo</div>
+        </div>
+        <button onclick="fecharModal()" style="background:none;border:none;color:#5a6585;font-size:22px;cursor:pointer;line-height:1;padding:4px 8px;">✕</button>
+      </div>
+      <!-- OPÇÕES -->
+      <div style="padding:10px 20px;border-bottom:1px solid #1c2235;display:flex;gap:8px;flex-wrap:wrap;align-items:center;flex-shrink:0;">
+        <span style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#5a6585;">Modo:</span>
+        <button class="mo-btn act" id="mo-completo" onclick="setModo('completo')">Completo</button>
+        <button class="mo-btn" id="mo-critico"  onclick="setModo('critico')">Só Críticos</button>
+        <button class="mo-btn" id="mo-nr"       onclick="setModo('nr')">Só Não Roteiriz.</button>
+        <div style="width:1px;height:22px;background:#1c2235;margin:0 4px;"></div>
+        <span style="font-size:10px;text-transform:uppercase;letter-spacing:1px;color:#5a6585;">Escala:</span>
+        <button class="mo-btn act" id="mo-dia-atual" onclick="setModoEscala('atual')">Dia Ativo</button>
+        <button class="mo-btn" id="mo-dia-todos" onclick="setModoEscala('todos')">Todas</button>
+      </div>
+      <!-- CANVAS PREVIEW -->
+      <div style="flex:1;overflow-y:auto;padding:16px 20px;display:flex;justify-content:center;background:#07090e;">
+        <canvas id="wa-canvas" style="border-radius:10px;max-width:100%;box-shadow:0 4px 24px rgba(0,0,0,.4);"></canvas>
+      </div>
+      <!-- ACTIONS -->
+      <div style="padding:13px 20px;border-top:1px solid #1c2235;display:flex;gap:10px;justify-content:flex-end;flex-shrink:0;">
+        <button onclick="fecharModal()" style="padding:8px 18px;border-radius:6px;border:1px solid #1c2235;background:transparent;color:#5a6585;font-family:'DM Sans',sans-serif;font-size:13px;cursor:pointer;">Fechar</button>
+        <button onclick="baixarImagem()" id="btn-baixar" style="padding:8px 22px;border-radius:6px;border:none;background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:7px;">⬇️ Baixar Imagem</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="tbl-panel">
+    <div class="toolbar">
+      <input type="text" class="srch" id="srch" placeholder="Buscar cidade, loja, nº carga…" oninput="applyF()">
+      <button class="fb fall act" id="btn-TODOS"          onclick="setF('TODOS')">Todos</button>
+      <button class="fb fnr"      id="btn-NÃO ROTERIZADO" onclick="setF('NÃO ROTERIZADO')">🟣 Não Roterizado</button>
+      <button class="fb fat"      id="btn-ATRASADA"       onclick="setF('ATRASADA')">🔴 Atrasada &gt;24h</button>
+      <button class="fb fok"      id="btn-ROTEIRIZADO OK" onclick="setF('ROTEIRIZADO OK')">🟢 OK</button>
+      <span class="cnt" id="cnt">—</span>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th onclick="srt('Nroempdestino')">Loja</th>
+          <th onclick="srt('cidade')">Cidade</th>
+          <th onclick="srt('classificacao')">Status</th>
+          <th>Dias Escala</th>
+          <th onclick="srt('horas')">⏱ Tempo</th>
+          <th onclick="srt('dt_pedido_d')">Dt Pedido</th>
+          <th onclick="srt('dt_carga_ms')">Geração Carga</th>
+          <th onclick="srt('Nrocarga')">Nº Carga</th>
+          <th class="tr" onclick="srt('itens')">Itens</th>
+          <th class="tr" onclick="srt('pedidos')">Ped.</th>
+          <th class="tr" onclick="srt('valor')">Valor</th>
+          <th>Descrição</th>
+        </tr></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+    <div class="pag">
+      <div class="pi" id="pi">—</div>
+      <div class="pbtns" id="pb"></div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+<script>
+// ── AGENDA & MAPS ─────────────────────────────────────────
+const AGENDA = {
+  DOM:[1,8,30,31,33,36,40,41,46,50,55,58,20,90,95,49],
+  SEG:[2,9,12,16,21,22,38,39,42,47,48,54,75,85,32,49],
+  TER:[18,23,30,44,27,40,45,50,55,59,60,70,90,26,57,49],
+  QUA:[1,5,8,12,20,21,22,35,39,95,51,75,85,31,36,49],
+  QUI:[9,16,19,24,28,37,40,55,59,65,80,34,43,56,63,49]
+};
+const STORE = {
+  1:'Passo Fundo',2:'Passo Fundo',5:'Passo Fundo',8:'Passo Fundo',
+  9:'Passo Fundo',12:'Ijui',16:'Santa Cruz do Sul',18:'Marau',19:'Marau',
+  20:'Passo Fundo',21:'Ijui',22:'POA - Assis Brasil',23:'Caxias do Sul',
+  24:'Santa Cruz do Sul',26:'Guaiba',27:'Lagoa Vermelha',28:'Cachoeira do Sul',
+  30:'Lages',31:'Tramandai',32:'São Gabriel',33:'Uruguaiana',34:'Esteio',
+  35:'Caxias do Sul',36:'Torres',37:'Marau',38:'Soledade',39:'POA - Manoel Elias',
+  40:'Santa Maria',41:'Alegrete',42:'Alvorada',43:'Venancio Aires',44:'São Borja',
+  45:'Cruz Alta',46:'Sarandi',47:'São Leopoldo',48:'Novo Hamburgo',49:'POA - Ipiranga',
+  50:'Passo Fundo',51:'Caxias do Sul',53:'Santa Maria',54:'Canoas',55:'Pelotas',
+  56:'Lajeado',57:'Imbé',58:'Erechim',59:'Pelotas',62:'Canoas',63:'Viamão',
+  65:'Rio Grande',70:'Vacaria',75:'Canoas',80:'Passo Fundo',85:'Gravatai',
+  90:'Santa Rosa',95:'Capão da Canoa'
+};
+const LOJA_DIAS = {};
+Object.entries(AGENDA).forEach(([d,ls])=>ls.forEach(l=>{LOJA_DIAS[l]=LOJA_DIAS[l]||[];LOJA_DIAS[l].push(d);}));
+
+// ── STATE ─────────────────────────────────────────────────
+let D=[], AGORA=new Date();
+let diaAtivo='TODOS', filt='TODOS', srch='', dtIni='', dtFim='';
+let sortC={col:'horas',dir:-1}, pg=1;
+const PG=30;
+
+// ── DRAG & DROP ───────────────────────────────────────────
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover',  e=>{e.preventDefault();dz.classList.add('drag');});
+dz.addEventListener('dragleave', ()=>dz.classList.remove('drag'));
+dz.addEventListener('drop', e=>{
+  e.preventDefault(); dz.classList.remove('drag');
+  if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+});
+
+function trocarArquivo(){
+  document.getElementById('dashboard').style.display='none';
+  document.getElementById('upload-screen').style.display='block';
+  document.getElementById('btn-trocar').style.display='none';
+  document.getElementById('file-info').style.display='none';
+  document.getElementById('err-box').classList.remove('show');
+  D=[];
+}
+
+// ── FILE PROCESSING ───────────────────────────────────────
+function handleFile(file){
+  if(!file) return;
+  if(!file.name.match(/\.xlsx?$/i)){
+    showErr('Arquivo inválido. Selecione um .xlsx exportado do sistema.');
+    return;
+  }
+  document.getElementById('upload-screen').style.display='none';
+  document.getElementById('loading').style.display='block';
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    setTimeout(()=>{  // let spinner render
+      try { processExcel(e.target.result, file.name); }
+      catch(err){
+        document.getElementById('loading').style.display='none';
+        document.getElementById('upload-screen').style.display='block';
+        showErr('Erro ao processar: '+err.message+'. Verifique se é o relatório correto do sistema.');
+      }
+    }, 50);
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function xlDate(v){
+  // Convert Excel serial or string to Date
+  if(v===null||v===undefined||v==='') return null;
+  if(typeof v==='number') {
+    const ms = Math.round((v-25569)*864e5);
+    const d  = new Date(ms);
+    // Adjust for timezone so date doesn't shift
+    return new Date(d.getTime() + d.getTimezoneOffset()*60000);
+  }
+  if(typeof v==='string') { const d=new Date(v.replace(' ','T')); return isNaN(d)?null:d; }
+  if(v instanceof Date) return v;
+  return null;
+}
+
+function processExcel(buf, fname){
+  const wb   = XLSX.read(buf, {type:'array', cellDates:false, raw:true});
+  const ws   = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, {defval:null, raw:true});
+
+  if(!rows.length) throw new Error('Planilha vazia');
+
+  const req  = ['Nroempdestino','Nropedvenda','Valor','Dtainclusaopedido','Nrocarga','Status Carga'];
+  const miss = req.filter(c=>!(c in rows[0]));
+  if(miss.length) throw new Error('Colunas não encontradas: '+miss.join(', '));
+
+  AGORA = new Date();
+
+  // Group rows by carga + loja + desccarga
+  const groups = {};
+  rows.forEach(row=>{
+    const loja  = Number(row['Nroempdestino'])||0;
+    const carga = Number(row['Nrocarga'])||0;
+    const desc  = row['Desccarga']||'';
+    const key   = `${carga}__${loja}__${desc}`;
+
+    const dtP = xlDate(row['Dtainclusaopedido']);
+    const dtC = xlDate(row['Dtahorgeracaocarga']);
+
+    const pavilao   = row['Pavilão']    || 'Outro';
+    const subdiv    = row['Subdivisão'] || 'Outro';
+    const categoria = mapCategoria(pavilao, subdiv);
+
+    if(!groups[key]){
+      groups[key]={
+        Nrocarga:loja===0?0:carga, Nroempdestino:loja, Desccarga:desc,
+        dt_pedido:dtP, dt_carga:dtC,
+        status_carga:row['Status Carga']||'',
+        itens:0, pedidos:new Set(), valor:0, peso:0,
+        cidade:STORE[loja]||'Loja '+loja,
+        dias_agenda:LOJA_DIAS[loja]||[],
+        pavilao, subdiv, categoria,
+        // per-item category accumulator (keyed by categoria)
+        cat_itens:{}
+      };
+    }
+    const g=groups[key];
+    if(dtP&&(!g.dt_pedido||dtP<g.dt_pedido)) g.dt_pedido=dtP;
+    g.itens++;
+    g.cat_itens[categoria] = (g.cat_itens[categoria]||0) + 1;
+    if(row['Nropedvenda']) g.pedidos.add(row['Nropedvenda']);
+    g.valor += Number(row['Valor'])||0;
+    g.peso  += Number(row['Peso Bruto'])||0;
+  });
+
+  D = Object.values(groups).map(g=>{
+    g.pedidos = g.pedidos.size;
+    const sc=g.status_carga, dtC=g.dt_carga, dtP=g.dt_pedido;
+    let cls, horas;
+    if(sc==='Não Roterizado'||!dtC){
+      horas = dtP ? (AGORA-dtP)/3600000 : 0;
+      cls   = 'NÃO ROTERIZADO';
+    } else {
+      horas = (AGORA-dtC)/3600000;
+      cls   = horas>24 ? 'ATRASADA' : 'ROTEIRIZADO OK';
+    }
+    g.classificacao  = cls;
+    g.horas          = Math.round(horas*10)/10;
+    g.dt_carga_ms    = dtC ? dtC.getTime() : 0;
+    g.dt_pedido_d    = dtP ? dtP.toISOString().slice(0,10) : '';
+    g.dt_pedido_str  = dtP ? fmtDate(dtP)  : '—';
+    g.dt_carga_str   = dtC ? fmtDate(dtC)  : '—';
+    g.valor          = Math.round(g.valor*100)/100;
+    return g;
+  });
+
+  // Default period = full date range
+  const dates=D.map(r=>r.dt_pedido_d).filter(Boolean).sort();
+  if(dates.length){
+    dtIni=dates[0]; dtFim=dates[dates.length-1];
+    document.getElementById('dt-ini').value=dtIni;
+    document.getElementById('dt-fim').value=dtFim;
+  }
+
+  document.getElementById('file-name').textContent='📄 '+fname;
+  document.getElementById('file-date').textContent='Carregado: '+AGORA.toLocaleString('pt-BR');
+  document.getElementById('file-info').style.display='block';
+  document.getElementById('btn-trocar').style.display='flex';
+  document.getElementById('loading').style.display='none';
+  document.getElementById('dashboard').style.display='block';
+
+  // Reset UI state
+  diaAtivo='TODOS'; filt='TODOS'; srch=''; sortC={col:'horas',dir:-1}; pg=1;
+  document.getElementById('srch').value='';
+  document.querySelectorAll('.fb').forEach(b=>b.classList.remove('act'));
+  document.getElementById('btn-TODOS')?.classList.add('act','fall');
+  document.querySelectorAll('.db,.db-all').forEach(b=>b.classList.remove('act'));
+  document.getElementById('btn-dia-TODOS')?.classList.add('act');
+  document.querySelectorAll('.qb').forEach(b=>b.classList.remove('act'));
+
+  render();
+}
+
+function showErr(msg){
+  const el=document.getElementById('err-box');
+  el.textContent='⚠ '+msg; el.classList.add('show');
+}
+
+// ── HELPERS ───────────────────────────────────────────────
+const fmt  = v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtN = v=>Number(v||0).toLocaleString('pt-BR');
+const fmtDate = d=>d.toLocaleDateString('pt-BR')+' '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+const isoDate = d=>d.toISOString().slice(0,10);
+const ptDate  = s=>s?s.split('-').reverse().join('/'):'';
+
+function fmtH(h,cls){
+  if(cls==='NÃO ROTERIZADO') return h?fmtH2(h)+' s/carga':'—';
+  return h?fmtH2(h):'—';
+}
+function fmtH2(h){
+  if(!h) return '—';
+  if(h>168) return `${Math.floor(h/24)}d ${Math.round(h%24)}h`;
+  if(h>48)  return `${(h/24).toFixed(1)} dias`;
+  return `${h.toFixed(1)}h`;
+}
+function hCol(h,cls){
+  if(cls==='NÃO ROTERIZADO') return 'var(--pur)';
+  if(cls==='ROTEIRIZADO OK') return 'var(--grn)';
+  if(!h) return 'var(--m)';
+  if(h>168) return '#f97316';
+  if(h>72)  return 'var(--red)';
+  if(h>48)  return '#fb923c';
+  if(h>24)  return 'var(--yel)';
+  return 'var(--grn)';
+}
+
+// ── FILTER PIPELINE ───────────────────────────────────────
+function byPeriod(){
+  if(!dtIni&&!dtFim) return D;
+  return D.filter(r=>{
+    const dt=r.dt_pedido_d;
+    if(!dt) return false;
+    if(dtIni&&dt<dtIni) return false;
+    if(dtFim&&dt>dtFim) return false;
+    return true;
+  });
+}
+function byDay(pool){
+  if(diaAtivo==='TODOS') return pool;
+  return pool.filter(r=>(r.dias_agenda||[]).includes(diaAtivo));
+}
+function getFiltered(){
+  let d=byDay(byPeriod());
+  if(filt!=='TODOS') d=d.filter(r=>r.classificacao===filt);
+  if(srch){
+    const q=srch.toLowerCase();
+    d=d.filter(r=>
+      String(r.Nrocarga||'').includes(q)||
+      String(r.Nroempdestino).includes(q)||
+      (r.cidade||'').toLowerCase().includes(q)||
+      (r.Desccarga||'').toLowerCase().includes(q)
+    );
+  }
+  const{col,dir}=sortC;
+  d.sort((a,b)=>{
+    let va=a[col]??-Infinity, vb=b[col]??-Infinity;
+    if(va===null||va===undefined) va=-Infinity;
+    if(vb===null||vb===undefined) vb=-Infinity;
+    return typeof va==='number'?(va-vb)*dir:String(va).localeCompare(String(vb))*dir;
+  });
+  return d;
+}
+
+// ── RENDER ────────────────────────────────────────────────
+function render(){
+  const pd=byPeriod(), dd=byDay(pd);
+  updateAF(pd,dd);
+  buildDayBtns(pd);
+  buildAlert(dd);
+  buildKPIs(dd);
+
+  const d=getFiltered(), n=d.length, pages=Math.max(1,Math.ceil(n/PG));
+  if(pg>pages) pg=pages;
+  const rows=d.slice((pg-1)*PG,pg*PG);
+  const mh=Math.max(...dd.filter(r=>r.horas).map(r=>r.horas),1);
+  const ld=diaAtivo!=='TODOS'?new Set(AGENDA[diaAtivo]):new Set();
+
+  document.getElementById('cnt').textContent=n+' registros';
+
+  document.getElementById('tbody').innerHTML=rows.map(r=>{
+    const h=r.horas, cls=r.classificacao;
+    const isAlert=diaAtivo!=='TODOS'&&cls==='NÃO ROTERIZADO'&&ld.has(r.Nroempdestino);
+    const w=h&&mh?(Math.min(h/mh,1)*70)+'%':'2px';
+    const col=hCol(h,cls);
+    const bc=cls==='ATRASADA'?'bdg-at':cls==='ROTEIRIZADO OK'?'bdg-ok':'bdg-nr';
+    const bl=cls==='ATRASADA'?'ATRASADA':cls==='ROTEIRIZADO OK'?'OK <24h':'NÃO ROT.';
+    const rc=isAlert?'r-alert':cls==='ATRASADA'&&h>72?'r-crit':cls==='NÃO ROTERIZADO'?'r-pend':'';
+    const dias=(r.dias_agenda||[]).map(d=>`<span class="dc-chip ${d===diaAtivo?'ativo':''}">${d}</span>`).join('');
+    const ab=isAlert?' <span class="bdg bdg-esc">⚠ ESCALA</span>':'';
+    const hd=`<div class="hbar"><div class="hfill" style="width:${w};background:${col}"></div><span class="mono" style="color:${col};font-size:10px">${fmtH(h,cls)}</span></div>`;
+    return`<tr class="${rc}">
+      <td class="mono" style="font-weight:600">${r.Nroempdestino}</td>
+      <td>${r.cidade}</td>
+      <td><span class="bdg ${bc}">${bl}</span>${ab}</td>
+      <td>${dias}</td>
+      <td>${hd}</td>
+      <td class="mono tm" style="font-size:10px">${ptDate(r.dt_pedido_d)}</td>
+      <td class="mono tm" style="font-size:10px">${r.dt_carga_str}</td>
+      <td class="mono tm" style="font-size:10px">${r.Nrocarga||'—'}</td>
+      <td class="tr mono">${fmtN(r.itens)}</td>
+      <td class="tr mono">${r.pedidos||'—'}</td>
+      <td class="tr mono" style="font-size:11px">${fmt(r.valor)}</td>
+      <td class="tm" style="max-width:180px;overflow:hidden;text-overflow:ellipsis;font-size:10px">${r.Desccarga||'—'}</td>
+    </tr>`;
+  }).join('');
+
+  const s=(pg-1)*PG;
+  document.getElementById('pi').textContent=`${s+1}–${Math.min(s+PG,n)} de ${n}`;
+  let btns=`<button class="pb" onclick="goP(${pg-1})" ${pg===1?'disabled':''}>‹</button>`;
+  for(let i=Math.max(1,pg-2);i<=Math.min(pages,pg+2);i++)
+    btns+=`<button class="pb ${i===pg?'act':''}" onclick="goP(${i})">${i}</button>`;
+  btns+=`<button class="pb" onclick="goP(${pg+1})" ${pg===pages?'disabled':''}>›</button>`;
+  document.getElementById('pb').innerHTML=btns;
+}
+
+function buildDayBtns(pool){
+  ['DOM','SEG','TER','QUA','QUI'].forEach(dia=>{
+    const sub=pool.filter(r=>AGENDA[dia].includes(r.Nroempdestino));
+    const nr=sub.filter(r=>r.classificacao==='NÃO ROTERIZADO').length;
+    const el=document.getElementById('dc-'+dia);
+    if(!el) return;
+    if(nr>0){el.textContent=`⚠${nr}`;el.style.color='#fca5a5';}
+    else{el.textContent=sub.length;el.style.color='';}
+  });
+}
+
+function buildAlert(dd){
+  const box=document.getElementById('alert-box');
+  if(diaAtivo==='TODOS'){box.classList.remove('show');return;}
+  const pend=dd.filter(r=>r.classificacao==='NÃO ROTERIZADO');
+  const bl={};
+  pend.forEach(r=>{
+    if(!bl[r.Nroempdestino]) bl[r.Nroempdestino]={loja:r.Nroempdestino,cidade:r.cidade,itens:0,valor:0,cargas:0};
+    bl[r.Nroempdestino].itens+=r.itens; bl[r.Nroempdestino].valor+=r.valor; bl[r.Nroempdestino].cargas++;
+  });
+  const ls=Object.values(bl).sort((a,b)=>b.itens-a.itens);
+  if(!ls.length){box.classList.remove('show');return;}
+  const ti=pend.reduce((a,r)=>a+r.itens,0), tv=pend.reduce((a,r)=>a+r.valor,0);
+  document.getElementById('at-txt').textContent=`${ls.length} loja(s) da escala ${diaAtivo} SEM roteirização — ${fmtN(ti)} itens · ${fmt(tv)}`;
+  document.getElementById('at-lojas').innerHTML=ls.map(l=>
+    `<div class="alc" onclick="filtrarLoja(${l.loja})">
+      <div class="alc-id">Loja ${l.loja}</div>
+      <div class="alc-nome">${l.cidade}</div>
+      <div class="alc-det">${l.cargas} carga(s) · ${fmtN(l.itens)} itens · ${fmt(l.valor)}</div>
+    </div>`
+  ).join('');
+  box.classList.add('show');
+}
+
+function buildKPIs(dd){
+  const n=dd.length;
+  const nr=dd.filter(r=>r.classificacao==='NÃO ROTERIZADO');
+  const at=dd.filter(r=>r.classificacao==='ATRASADA');
+  const ok=dd.filter(r=>r.classificacao==='ROTEIRIZADO OK');
+  const s=(a,k)=>a.reduce((acc,r)=>acc+(r[k]||0),0);
+  document.getElementById('kv-t').textContent=n;
+  document.getElementById('kv-tv').textContent=fmt(s(dd,'valor'));
+  document.getElementById('kv-nr').textContent=nr.length;
+  document.getElementById('kv-nrs').textContent=`${fmtN(s(nr,'itens'))} itens · ${fmt(s(nr,'valor'))}`;
+  document.getElementById('kb-nr').style.width=(n?nr.length/n*100:0)+'%';
+  document.getElementById('kv-at').textContent=at.length;
+  document.getElementById('kv-ats').textContent=`${fmtN(s(at,'itens'))} itens · ${fmt(s(at,'valor'))}`;
+  document.getElementById('kb-at').style.width=(n?at.length/n*100:0)+'%';
+  document.getElementById('kv-ok').textContent=ok.length;
+  document.getElementById('kv-oks').textContent=`${fmtN(s(ok,'itens'))} itens · ${fmt(s(ok,'valor'))}`;
+  document.getElementById('kb-ok').style.width=(n?ok.length/n*100:0)+'%';
+}
+
+function updateAF(pd,dd){
+  const el=document.getElementById('af'), txt=document.getElementById('af-txt');
+  const parts=[];
+  if(dtIni||dtFim) parts.push(`📅 ${ptDate(dtIni)||'início'} → ${ptDate(dtFim)||'fim'} (${pd.length} cargas)`);
+  if(diaAtivo!=='TODOS') parts.push(`📋 Escala ${diaAtivo} (${dd.length} cargas)`);
+  if(filt!=='TODOS') parts.push(`🔍 ${filt}`);
+  if(srch) parts.push(`🔎 "${srch}"`);
+  if(parts.length){el.classList.add('show');txt.textContent=parts.join('  ·  ');}
+  else el.classList.remove('show');
+}
+
+// ── CONTROLS ─────────────────────────────────────────────
+function applyPeriod(){
+  dtIni=document.getElementById('dt-ini').value;
+  dtFim=document.getElementById('dt-fim').value;
+  document.querySelectorAll('.qb').forEach(b=>b.classList.remove('act'));
+  pg=1; render();
+}
+
+function setQ(q){
+  const t=new Date(AGORA); t.setHours(0,0,0,0);
+  const iso=d=>d.toISOString().slice(0,10);
+  document.querySelectorAll('.qb').forEach(b=>b.classList.remove('act'));
+  document.getElementById('q-'+q)?.classList.add('act');
+  if(q==='hoje'){ dtIni=dtFim=iso(t); }
+  else if(q==='ontem'){ const y=new Date(t);y.setDate(y.getDate()-1);dtIni=dtFim=iso(y); }
+  else if(q==='7d'){  const y=new Date(t);y.setDate(y.getDate()-6);dtIni=iso(y);dtFim=iso(t); }
+  else if(q==='30d'){ const y=new Date(t);y.setDate(y.getDate()-29);dtIni=iso(y);dtFim=iso(t); }
+  else { dtIni='';dtFim=''; }
+  document.getElementById('dt-ini').value=dtIni;
+  document.getElementById('dt-fim').value=dtFim;
+  pg=1; render();
+}
+
+function setDia(d){
+  diaAtivo=d; pg=1;
+  document.querySelectorAll('.db,.db-all').forEach(b=>b.classList.remove('act'));
+  document.getElementById('btn-dia-'+d)?.classList.add('act');
+  render();
+}
+
+function setF(f){
+  filt=f; pg=1;
+  document.querySelectorAll('.fb').forEach(b=>b.classList.remove('act'));
+  document.getElementById('btn-'+f)?.classList.add('act');
+  render();
+}
+
+function filtrarLoja(l){
+  srch=String(l); document.getElementById('srch').value=srch; pg=1; render();
+}
+
+function clearFilters(){
+  const dates=D.map(r=>r.dt_pedido_d).filter(Boolean).sort();
+  dtIni=dates[0]||''; dtFim=dates[dates.length-1]||'';
+  document.getElementById('dt-ini').value=dtIni;
+  document.getElementById('dt-fim').value=dtFim;
+  diaAtivo='TODOS'; filt='TODOS'; srch=''; pg=1;
+  document.getElementById('srch').value='';
+  document.querySelectorAll('.qb').forEach(b=>b.classList.remove('act'));
+  document.querySelectorAll('.db,.db-all').forEach(b=>b.classList.remove('act'));
+  document.getElementById('btn-dia-TODOS')?.classList.add('act');
+  document.querySelectorAll('.fb').forEach(b=>b.classList.remove('act'));
+  document.getElementById('btn-TODOS')?.classList.add('act','fall');
+  render();
+}
+
+function goP(p){pg=p;render();}
+function srt(col){
+  if(sortC.col===col) sortC.dir*=-1;
+  else{sortC.col=col;sortC.dir=col==='horas'||col==='valor'||col==='itens'||col==='dt_carga_ms'?-1:1;}
+  render();
+}
+function applyF(){srch=document.getElementById('srch').value;pg=1;render();}
+
+// ── CATEGORIAS ────────────────────────────────────────────
+function mapCategoria(pavilao, subdiv){
+  const p=pavilao||'', s=subdiv||'';
+  if(s==='Alimentos')         return 'Mercearia';
+  if(s==='Bomboniere')        return 'Bomboniere';
+  if(s==='Confinados')        return 'Confinados';
+  if(s==='Limpeza/Perfumaria')return 'Perfumaria';
+  if(s==='Congelados')        return 'Congelados';
+  if(s==='Resfriados')        return 'Resfriados';
+  if(p==='Pavilhão 2')        return 'Bazar';
+  return 'Bebidas/Outros';
+}
+const CAT_ORDER = ['Mercearia','Bazar','Bebidas/Outros','Perfumaria','Confinados','Bomboniere','Congelados','Resfriados'];
+const CAT_EMOJI = {
+  'Mercearia':'🛒','Bazar':'🏪','Bebidas/Outros':'🍺','Perfumaria':'🧴',
+  'Confinados':'📦','Bomboniere':'🍬','Congelados':'🧊','Resfriados':'❄️'
+};
+
+// ── WHATSAPP RESUMO ───────────────────────────────────────
+let modoResumo    = 'completo';   // completo | critico | nr
+let modoEscalaWA  = 'atual';      // atual | todos
+
+function setModo(m){
+  modoResumo=m;
+  document.querySelectorAll('.mo-btn[id^="mo-"]:not([id^="mo-dia"])').forEach(b=>b.classList.remove('act'));
+  document.getElementById('mo-'+m)?.classList.add('act');
+  gerarTexto();
+}
+function setModoEscala(m){
+  modoEscalaWA=m;
+  document.getElementById('mo-dia-atual').classList.toggle('act', m==='atual');
+  document.getElementById('mo-dia-todos').classList.toggle('act', m==='todos');
+  gerarTexto();
+}
+
+function abrirResumo(){
+  const overlay = document.getElementById('modal-overlay');
+  overlay.style.display = 'flex';
+  gerarTexto();
+}
+function fecharModal(){
+  document.getElementById('modal-overlay').style.display='none';
+}
+
+function gerarTexto(){
+  // Build data then draw to canvas
+  const dados = buildDados();
+  desenharCanvas(dados);
+}
+
+function buildDados(){
+  let pool = byPeriod();
+  if(modoEscalaWA==='atual' && diaAtivo!=='TODOS')
+    pool = pool.filter(r=>(r.dias_agenda||[]).includes(diaAtivo));
+
+  let pendentes;
+  if(modoResumo==='critico')    pendentes = pool.filter(r=>r.classificacao==='ATRASADA'&&r.horas>72);
+  else if(modoResumo==='nr')    pendentes = pool.filter(r=>r.classificacao==='NÃO ROTERIZADO');
+  else                          pendentes = pool.filter(r=>r.classificacao==='ATRASADA'||r.classificacao==='NÃO ROTERIZADO');
+
+  // Category aggregation
+  const catAgg = {};
+  const initC = ()=>({nr_itens:0,at_itens:0,nr_valor:0,at_valor:0});
+  pendentes.forEach(r=>{
+    const catMap = r.cat_itens||{};
+    const cats = Object.keys(catMap).length ? catMap : {[r.categoria||'Outros']:r.itens};
+    Object.entries(cats).forEach(([cat,itens])=>{
+      if(!catAgg[cat]) catAgg[cat]=initC();
+      const frac=itens/(r.itens||1);
+      if(r.classificacao==='NÃO ROTERIZADO'){catAgg[cat].nr_itens+=itens;catAgg[cat].nr_valor+=r.valor*frac;}
+      else{catAgg[cat].at_itens+=itens;catAgg[cat].at_valor+=r.valor*frac;}
+    });
+  });
+
+  // Loja aggregation
+  const lojaAgg={};
+  pendentes.forEach(r=>{
+    const k=r.Nroempdestino;
+    if(!lojaAgg[k]) lojaAgg[k]={loja:k,cidade:r.cidade,nr:0,at:0,itens:0,valor:0};
+    if(r.classificacao==='NÃO ROTERIZADO') lojaAgg[k].nr++; else lojaAgg[k].at++;
+    lojaAgg[k].itens+=r.itens; lojaAgg[k].valor+=r.valor;
+  });
+
+  return {
+    pendentes,
+    catAgg,
+    lojas: Object.values(lojaAgg).sort((a,b)=>b.itens-a.itens),
+    totalItens: pendentes.reduce((a,r)=>a+r.itens,0),
+    totalValor: pendentes.reduce((a,r)=>a+r.valor,0),
+    totalNR:    pendentes.filter(r=>r.classificacao==='NÃO ROTERIZADO').length,
+    totalAT:    pendentes.filter(r=>r.classificacao==='ATRASADA').length,
+    now:        AGORA.toLocaleDateString('pt-BR')+' '+AGORA.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}),
+    diaLabel:   (modoEscalaWA==='atual'&&diaAtivo!=='TODOS') ? diaAtivo : 'TODOS',
+    periodo:    (dtIni||dtFim) ? `${ptDate(dtIni)||'início'} → ${ptDate(dtFim)||'fim'}` : 'Todos os períodos'
+  };
+}
+
+function desenharCanvas(d){
+  const W   = 640;
+  const PAD = 28;
+  const COL = W - PAD*2;
+  const fmt2  = v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const fmtN2 = v=>Number(v||0).toLocaleString('pt-BR');
+
+  // Build category rows (only cats with data)
+  const orderedCats=[...CAT_ORDER,...Object.keys(d.catAgg).filter(c=>!CAT_ORDER.includes(c))];
+  const catRows = orderedCats.map(cat=>{
+    const a=d.catAgg[cat]; if(!a) return null;
+    const ti=a.at_itens+a.nr_itens; if(!ti) return null;
+    return {cat, a, ti};
+  }).filter(Boolean);
+
+  // ── Height calculation ──
+  const HEAD_H  = 170;  // logo + subtitle + separator + 4 KPI chips
+  const SEC_H   = 28;   // section label
+  const CAT_H   = 68;   // each category block (name + 2 bar rows + gap)
+  const FOOT_H  = 36;
+  const H = HEAD_H + SEC_H + catRows.length * CAT_H + FOOT_H + PAD;
+
+  // ── Canvas setup ──
+  const cv = document.getElementById('wa-canvas');
+  cv.width=W*2; cv.height=H*2;
+  cv.style.width=W+'px'; cv.style.height=H+'px';
+  const ctx=cv.getContext('2d');
+  ctx.scale(2,2);
+
+  // Background gradient
+  const bg=ctx.createLinearGradient(0,0,0,H);
+  bg.addColorStop(0,'#0d1017'); bg.addColorStop(1,'#08090f');
+  ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
+
+  // Top gradient strip
+  const strip=ctx.createLinearGradient(0,0,W,0);
+  strip.addColorStop(0,'#1e3a5f'); strip.addColorStop(1,'#0d1017');
+  ctx.fillStyle=strip; ctx.fillRect(0,0,W,56);
+
+  // Left accent bar
+  const aGrad=ctx.createLinearGradient(0,0,0,H);
+  aGrad.addColorStop(0,'#3b82f6'); aGrad.addColorStop(1,'#06b6d4');
+  ctx.fillStyle=aGrad; ctx.fillRect(0,0,5,H);
+
+  // ── HEADER ──
+  let y=22;
+  ctx.fillStyle='#ffffff'; ctx.font='bold 17px DM Sans,sans-serif';
+  ctx.fillText('CD 107  ·  RESUMO GERENCIAL', PAD+8, y); y+=20;
+  ctx.fillStyle='#93c5fd'; ctx.font='bold 11px DM Sans,sans-serif';
+  const modeLabel = modoResumo==='critico'?'CRÍTICOS >72h': modoResumo==='nr'?'NÃO ROTEIRIZADOS':'PENDÊNCIAS GERAIS';
+  ctx.fillText(modeLabel, PAD+8, y); y+=18;
+  ctx.fillStyle='#5a6585'; ctx.font='10px JetBrains Mono,monospace';
+  const escalaStr = modoEscalaWA==='atual'&&diaAtivo!=='TODOS' ? `Escala ${diaAtivo}  ·  ` : '';
+  ctx.fillText(`${escalaStr}${d.periodo}  ·  ${d.now}`, PAD+8, y); y+=20;
+
+  // Divider
+  ctx.strokeStyle='rgba(59,130,246,.3)'; ctx.lineWidth=1; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(PAD,y); ctx.lineTo(W-PAD,y); ctx.stroke(); y+=14;
+
+  // ── 4 KPI CHIPS ──
+  const chips=[];
+  if(modoResumo!=='nr')      chips.push({label:'Atrasadas >24h', val:String(d.totalAT),         col:'#ef4444', bg:'rgba(239,68,68,.14)'});
+  if(modoResumo!=='critico') chips.push({label:'Não Roteiriz.',  val:String(d.totalNR),          col:'#a855f7', bg:'rgba(168,85,247,.14)'});
+  chips.push({label:'Total Itens',   val:fmtN2(d.totalItens),  col:'#3b82f6', bg:'rgba(59,130,246,.14)'});
+  chips.push({label:'Valor Pendente',val:fmt2(d.totalValor),   col:'#22c55e', bg:'rgba(34,197,94,.14)'});
+
+  const chipW=(COL-10*(chips.length-1))/chips.length;
+  chips.forEach((ch,i)=>{
+    const cx=PAD+i*(chipW+10);
+    roundRect(ctx,cx,y,chipW,50,8,ch.bg);
+    ctx.strokeStyle=ch.col+'55'; ctx.lineWidth=1;
+    roundRectStroke(ctx,cx,y,chipW,50,8);
+    // Value
+    ctx.fillStyle=ch.col; ctx.font='bold 18px JetBrains Mono,monospace';
+    const vw=ctx.measureText(ch.val).width;
+    ctx.fillText(ch.val, cx+chipW/2-vw/2, y+30);
+    // Label
+    ctx.fillStyle='#6b7494'; ctx.font='9px DM Sans,sans-serif';
+    const lbl=ch.label.toUpperCase();
+    const lw=ctx.measureText(lbl).width;
+    ctx.fillText(lbl, cx+chipW/2-lw/2, y+44);
+  });
+  y+=62;
+
+  // Divider
+  ctx.strokeStyle='#1c2235'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(PAD,y); ctx.lineTo(W-PAD,y); ctx.stroke(); y+=14;
+
+  if(!catRows.length){
+    ctx.fillStyle='#22c55e'; ctx.font='bold 14px DM Sans,sans-serif';
+    ctx.fillText('✅  Nenhuma pendência no período selecionado.', PAD+8, y+20);
+    y+=60;
+  } else {
+    // ── SECTION LABEL ──
+    ctx.fillStyle='#3b82f6'; ctx.font='bold 11px DM Sans,sans-serif';
+    ctx.fillText('PENDÊNCIAS POR CATEGORIA', PAD+8, y+14); y+=SEC_H;
+
+    const maxItens=Math.max(...catRows.map(r=>r.ti),1);
+    const BAR_X=PAD+130, BAR_W=COL-130-60;
+
+    catRows.forEach(({cat,a,ti})=>{
+      const em=CAT_EMOJI[cat]||'📦';
+
+      // Row background (alternating)
+      roundRect(ctx, PAD, y, COL, CAT_H-6, 7, 'rgba(28,34,53,.35)');
+
+      // Category name + emoji
+      ctx.fillStyle='#dde4f5'; ctx.font='bold 13px DM Sans,sans-serif';
+      ctx.fillText(`${em}  ${cat}`, PAD+10, y+18);
+
+      // Total itens (right)
+      const totStr=fmtN2(ti)+' itens';
+      ctx.fillStyle='#8b9dc3'; ctx.font='11px JetBrains Mono,monospace';
+      const tw=ctx.measureText(totStr).width;
+      ctx.fillText(totStr, W-PAD-tw, y+18);
+
+      // Valor total (right, smaller)
+      const valStr=fmt2(a.at_valor+a.nr_valor);
+      ctx.fillStyle='#5a6585'; ctx.font='10px JetBrains Mono,monospace';
+      const vw=ctx.measureText(valStr).width;
+      ctx.fillText(valStr, W-PAD-vw, y+31);
+
+      // Bar track
+      const barY=y+36, barH=8;
+      roundRect(ctx, BAR_X, barY, BAR_W, barH, 4, 'rgba(28,34,53,.8)');
+
+      // Stacked bar: atrasado (red) + não rot (purple)
+      const atW  = BAR_W*(a.at_itens/maxItens);
+      const nrW  = BAR_W*(a.nr_itens/maxItens);
+
+      if(atW>0&&modoResumo!=='nr'){
+        roundRect(ctx, BAR_X, barY, atW, barH, 4, '#ef4444');
+      }
+      if(nrW>0&&modoResumo!=='critico'){
+        const startX=BAR_X+(modoResumo!=='nr'?atW:0);
+        roundRect(ctx, startX, barY, nrW, barH, 4, '#a855f7');
+      }
+
+      // Bar labels below
+      ctx.font='9px DM Sans,sans-serif';
+      let lx=BAR_X;
+      if(a.at_itens>0&&modoResumo!=='nr'){
+        ctx.fillStyle='#f87171';
+        ctx.fillText(`🔴 ${fmtN2(a.at_itens)} atras.`, lx, barY+20);
+        lx+=100;
+      }
+      if(a.nr_itens>0&&modoResumo!=='critico'){
+        ctx.fillStyle='#c084fc';
+        ctx.fillText(`🟣 ${fmtN2(a.nr_itens)} não rot.`, lx, barY+20);
+      }
+
+      y+=CAT_H;
+    });
+  }
+
+  // ── LEGEND / FOOTER ──
+  y+=8;
+  ctx.strokeStyle='#1c2235'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(PAD,y); ctx.lineTo(W-PAD,y); ctx.stroke(); y+=12;
+
+  // Legend chips
+  if(modoResumo!=='nr'){
+    roundRect(ctx,PAD,y,10,10,2,'#ef4444');
+    ctx.fillStyle='#6b7494'; ctx.font='10px DM Sans,sans-serif';
+    ctx.fillText('Atrasada >24h', PAD+14, y+9);
+  }
+  if(modoResumo!=='critico'){
+    roundRect(ctx,PAD+120,y,10,10,2,'#a855f7');
+    ctx.fillStyle='#6b7494';
+    ctx.fillText('Não Roteirizado', PAD+134, y+9);
+  }
+
+  // Timestamp right
+  ctx.fillStyle='rgba(90,101,133,.45)'; ctx.font='9px DM Sans,sans-serif';
+  const ft='CD107 Dashboard  ·  '+d.now;
+  const fw=ctx.measureText(ft).width;
+  ctx.fillText(ft, W-PAD-fw, y+9);
+}
+
+function roundRect(ctx,x,y,w,h,r,fill){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y);
+  ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath(); ctx.fillStyle=fill; ctx.fill();
+}
+function roundRectStroke(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y);
+  ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+  ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  ctx.lineTo(x+r,y+h); ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+  ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y);
+  ctx.closePath(); ctx.stroke();
+}
+
+function baixarImagem(){
+  const cv  = document.getElementById('wa-canvas');
+  const now = AGORA.toLocaleDateString('pt-BR').replace(/\//g,'-');
+  const dia = diaAtivo!=='TODOS' ? `_${diaAtivo}` : '';
+  const a   = document.createElement('a');
+  a.download = `CD107_Pendencias_${now}${dia}.png`;
+  a.href     = cv.toDataURL('image/png');
+  a.click();
+  const btn=document.getElementById('btn-baixar');
+  btn.textContent='✅ Baixado!';
+  setTimeout(()=>{ btn.innerHTML='⬇️ Baixar Imagem'; },2000);
+}
+
+// Close modal on overlay click
+document.getElementById('modal-overlay').addEventListener('click', e=>{
+  if(e.target===document.getElementById('modal-overlay')) fecharModal();
+});
+</script>
+</body>
+</html>
