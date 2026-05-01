@@ -1,0 +1,1 @@
+# Ader-ncia-por-Dia-da-Escala
